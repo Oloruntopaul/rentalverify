@@ -1,0 +1,22 @@
+.pending-panel .col-code { width: 12%; }
+.pending-panel .col-type { width: 13%; }
+.pending-panel .col-location { width: 20%; }
+.pending-panel .col-rent { width: 15%; }
+.pending-panel .col-date { width: 12%; }
+.pending-panel .col-submitter { width: 16%; }
+.pending-panel .col-details { width: 12%; }
+.pending-panel th { padding-right: 8px; padding-left: 8px; }
+.pending-panel th:first-child, .pending-panel td:first-child { padding-left: 16px; }
+.pending-panel td { padding-right: 8px; padding-left: 8px; }
+.pending-panel .date-cell { white-space: nowrap; }
+.view-detail-link { display: inline-flex; min-height: 38px; align-items: center; gap: 5px; color: #356548; font-size: .72rem; font-weight: 670; text-decoration: none; white-space: nowrap; }
+.view-detail-link:hover { color: #173f35; text-decoration: underline; }
+.view-detail-link span { font-size: .82rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+@media (max-width: 1050px) {
+  .pending-panel .col-code, .pending-panel .col-type, .pending-panel .col-location, .pending-panel .col-rent, .pending-panel .col-date, .pending-panel .col-submitter, .pending-panel .col-details { width: auto; }
+  .pending-panel tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pending-panel td[data-label="Property Code"], .pending-panel td[data-label="Location"] { grid-column: 1 / -1; }
+  .pending-panel td[data-label="Property Code"]::before { display: none; }
+  .pending-panel td[data-label="Details"] { align-items: flex-start; }
+}

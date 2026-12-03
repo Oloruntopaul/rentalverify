@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Administrator sign in | Rental Verify</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/login.css') }}">
+</head>
+<body>
+  <main class="page-shell">
+    <section class="login-card" aria-labelledby="page-title">
+      <aside class="brand-panel">
+        <div class="photo-shade" aria-hidden="true"></div>
+        <a class="brand" href="/admin/login" aria-label="Rental Verify administrator login">
+          <span class="brand-mark" aria-hidden="true">RV</span>
+          <span>Rental<span class="brand-light">Verify</span></span>
+        </a>
+        <div class="brand-copy">
+          <p class="eyebrow">A BETTER WAY TO FIND A HOME</p>
+          <h2>Find verified homes.<br>Rent with confidence.</h2>
+          <p>Making rental property discovery safer and easier through property verification and intelligent assistance.</p>
+        </div>
+        <div class="panel-note"><span class="status-dot"></span> Thoughtful property review, built for trust</div>
+      </aside>
+
+      <div class="form-panel">
+        <div class="login-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" stroke-width="1.7"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <div class="form-heading">
+          <p class="eyebrow">ADMINISTRATOR PORTAL</p>
+          <h1 id="page-title">Administrator Login</h1>
+          <p class="intro">Sign in to manage property submissions and verified listings.</p>
+        </div>
+
+        {% if error %}
+        <div class="alert" role="alert">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" action="/admin/login" autocomplete="on">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field">
+            <label for="email">Administrator email</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="m5 7 7 5 7-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <input id="email" name="email" type="email" autocomplete="username" inputmode="email" required maxlength="254">
+            </div>
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 14v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="1024">
+              <button class="password-toggle" type="button" id="password-toggle" aria-label="Show password" aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.8 12s3.2-6 9.2-6 9.2 6 9.2 6-3.2 6-9.2 6-9.2-6-9.2-6Z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.6"/></svg>
+              </button>
+            </div>
+          </div>
+          <button class="submit-button" type="submit">Sign in to your account <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="privacy-note"><span aria-hidden="true">●</span> Secure access for authorised administrators</p>
+        <footer>Rental Verify <span aria-hidden="true">·</span> Administrator portal</footer>
+      </div>
+    </section>
+  </main>
+  <script>
+    const passwordField = document.getElementById("password");
+    const passwordToggle = document.getElementById("password-toggle");
+    passwordToggle.addEventListener("click", () => {
+      const showPassword = passwordField.type === "password";
+      passwordField.type = showPassword ? "text" : "password";
+      passwordToggle.setAttribute("aria-pressed", String(showPassword));
+      passwordToggle.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
+    });
+  </script>
+</body>
+</html>

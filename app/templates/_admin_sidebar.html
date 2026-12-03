@@ -1,0 +1,123 @@
+<aside class="sidebar" aria-label="Administrator navigation">
+  <a class="brand" href="/admin" aria-label="Rental Verify overview">
+    <span class="brand-mark" aria-hidden="true">RV</span>
+    <span class="brand-name">Rental<span>Verify</span></span>
+  </a>
+
+  <details class="navigation" id="admin-navigation" open>
+    <summary id="admin-navigation-toggle" aria-controls="admin-navigation-links" aria-expanded="false">
+      <span class="menu-icon" aria-hidden="true">☰</span>
+      <span class="menu-label">Menu</span>
+    </summary>
+
+    <nav id="admin-navigation-links" aria-label="Main navigation">
+      <div class="mobile-nav-heading">
+        <strong>Navigation</strong>
+        <button class="mobile-nav-close" type="button" aria-label="Close navigation" data-close-admin-navigation>×</button>
+      </div>
+      <p class="nav-label">Workspace</p>
+
+      <a
+        class="nav-link {% if active_page == 'overview' %}active{% endif %}"
+        href="/admin"
+      >
+        <span>▦</span>
+        <span>Overview</span>
+      </a>
+
+      <a
+        class="nav-link {% if active_page == 'properties' %}active{% endif %}"
+        href="/admin/properties"
+      >
+        <span>⌂</span>
+        <span>Property Listings</span>
+      </a>
+
+      <a
+        class="nav-link {% if active_page == 'data-review' %}active{% endif %}"
+        href="/admin/data-review"
+      >
+        <span>✓</span>
+        <span>Data Review</span>
+      </a>
+
+      <a
+        class="nav-link {% if active_page == 'administrators' %}active{% endif %}"
+        href="/admin/administrators"
+      >
+        <span>♙</span>
+        <span>Admin Management</span>
+      </a>
+
+      <a
+        class="nav-link {% if active_page == 'interests' %}active{% endif %}"
+        href="/admin/interests"
+      >
+        <span>♡</span>
+        <span>Renter Interests</span>
+      </a>
+
+      <a
+        class="nav-link {% if active_page == 'accounts' %}active{% endif %}"
+        href="/admin/accounts"
+      >
+        <span>♙</span>
+        <span>Account Applications</span>
+      </a>
+
+      <a
+        class="nav-link {% if active_page == 'reviews' %}active{% endif %}"
+        href="/admin/reviews"
+      >
+        <span>◷</span>
+        <span>Pending Reviews</span>
+      </a>
+
+      <a
+        class="nav-link {% if active_page == 'approved' %}active{% endif %}"
+        href="/admin/approved-properties"
+      >
+        <span>✓</span>
+        <span>Approved Properties</span>
+      </a>
+
+      <a
+        class="nav-link {% if active_page == 'rejected' %}active{% endif %}"
+        href="/admin/rejected-properties"
+      >
+        <span>×</span>
+        <span>Rejected Properties</span>
+      </a>
+
+      <p class="nav-label account-label">Account</p>
+
+      <span class="nav-link disabled" aria-disabled="true">
+        <span>♙</span>
+        <span>Administrator profile</span>
+      </span>
+    </nav>
+  </details>
+
+  <div class="sidebar-footer">
+    <div class="sidebar-profile">
+      <span class="avatar sidebar-avatar" aria-hidden="true">
+        {{ admin.full_name[:1]|upper }}
+      </span>
+
+      <span class="profile-copy">
+        <strong>{{ admin.full_name }}</strong>
+        <span>Administrator</span>
+      </span>
+    </div>
+
+    <form method="post" action="/admin/logout">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+      <button class="logout-button" type="submit">
+        <span class="logout-icon" aria-hidden="true">↪</span>
+        <span class="logout-label">Logout</span>
+      </button>
+    </form>
+  </div>
+</aside>
+<button class="mobile-nav-backdrop" type="button" aria-label="Close navigation" data-close-admin-navigation hidden></button>
+<script src="{{ url_for('static', path='/js/admin-navigation.js') }}" defer></script>

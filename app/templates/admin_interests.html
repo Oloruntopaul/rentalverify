@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Renter Interests | Rental Verify</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/properties.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/admin-features.css') }}">
+</head>
+<body>
+  <div class="dashboard-shell">
+    {% set active_page = 'interests' %}{% include '_admin_sidebar.html' %}
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><a href="/admin">Overview</a><span class="crumb-divider" aria-hidden="true">/</span><strong>Renter Interests</strong></div>
+        <div class="top-profile"><span class="avatar" aria-hidden="true">{{ admin.full_name[:1]|upper }}</span><span class="top-profile-copy"><strong>{{ admin.full_name }}</strong><span>Administrator</span></span></div>
+      </header>
+      <div class="page-content">
+        <section class="page-heading" aria-labelledby="page-title">
+          <p class="section-kicker">RENTER FOLLOW-UP</p>
+          <h1 id="page-title">Renter Interests</h1>
+          <p class="page-intro">Review property interest and requests for an agent or landlord introduction.</p>
+        </section>
+        <section class="portfolio-summary interest-summary" aria-label="Contact request summary">
+          <article class="total-panel"><div class="total-panel-heading"><span aria-hidden="true">♡</span><span>Follow-up queue</span></div><h2>Pending contact requests</h2><div class="total-figure"><strong>{{ pending_count }}</strong><span>requests</span></div><p>Requests are saved even when WhatsApp notification cannot be delivered.</p></article>
+          <article class="status-panel"><div class="status-panel-heading"><div><p class="section-kicker">CONTACT ROUTING</p><h2>How requests are handled</h2></div></div><p class="admin-help">Each request links the renter, property and submitting agent or landlord where available. OpenWA notifications are sent only when that contact has a verified number and has enabled WhatsApp notifications.</p></article>
+        </section>
+
+        <section class="submissions-panel interest-list-panel" aria-labelledby="interest-list-title">
+          <div class="panel-heading"><div><p class="section-kicker">DATABASE RECORDS</p><h2 id="interest-list-title">Property interests and contact requests</h2></div><span class="record-count">{{ interests|length }} shown</span></div>
+          {% if interests %}
+          <div class="table-region" role="region" aria-label="Renter property interests" tabindex="0">
+            <table class="interest-table">
+              <thead><tr><th scope="col">Property</th><th scope="col">Renter</th><th scope="col">Agent / landlord</th><th scope="col">Requested</th><th scope="col">Interest</th><th scope="col">Notification</th></tr></thead>
+              <tbody>
+                {% for interest in interests %}
+                <tr>
+                  <td data-label="Property">{% if interest.property %}<a href="/admin/properties/{{ interest.property_id }}">{{ interest.property.property_code }}</a><small>{{ interest.property.location }}</small>{% else %}Listing unavailable{% endif %}</td>
+                  <td data-label="Renter">{{ interest.renter.full_name if interest.renter else 'WhatsApp renter' }}<small>{{ interest.renter_whatsapp_number }}</small></td>
+                  <td data-label="Agent / landlord">{% if interest.contact_user %}{{ interest.contact_user.full_name }}<small>{{ interest.contact_user.user_role }}</small>{% else %}<span class="detail-muted">No contact linked</span>{% endif %}</td>
+                  <td class="date-cell" data-label="Requested">{{ interest.created_at.strftime('%d %b %Y, %H:%M') if interest.created_at else '—' }}{% if interest.contact_requested %}<small>Introduction requested</small>{% else %}<small>Interest only</small>{% endif %}</td>
+                  <td data-label="Interest"><span class="review-badge {% if interest.status == 'Pending' %}badge-more-information-required{% elif interest.status == 'Contacted' %}badge-approved{% else %}badge-pending{% endif %}">{{ interest.status }}</span></td>
+                  <td data-label="Notification"><span class="review-badge {% if interest.notification_status == 'Sent' %}badge-approved{% elif interest.notification_status in ['Failed', 'Unavailable'] %}badge-rejected{% else %}badge-pending{% endif %}">{{ interest.notification_status }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}<div class="empty-state"><h3>No renter interests yet</h3><p>When a renter requests an introduction, it will appear here.</p></div>{% endif %}
+        </section>
+        <footer class="page-footer">Rental Verify <span aria-hidden="true">·</span> Administrator portal</footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

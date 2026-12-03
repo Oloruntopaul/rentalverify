@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Admin Management | Rental Verify</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/properties.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/admin-features.css') }}">
+</head>
+<body>
+  <div class="dashboard-shell">
+    {% set active_page = 'administrators' %}{% include '_admin_sidebar.html' %}
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><a href="/admin">Overview</a><span class="crumb-divider" aria-hidden="true">/</span><strong>Admin Management</strong></div>
+        <div class="top-profile"><span class="avatar" aria-hidden="true">{{ admin.full_name[:1]|upper }}</span><span class="top-profile-copy"><strong>{{ admin.full_name }}</strong><span>Administrator</span></span></div>
+      </header>
+      <div class="page-content">
+        <section class="page-heading" aria-labelledby="page-title">
+          <p class="section-kicker">ACCESS CONTROL</p>
+          <h1 id="page-title">Admin Management</h1>
+          <p class="page-intro">Create individual administrator logins and deactivate accounts that should no longer have access.</p>
+        </section>
+        {% if notice %}<div class="review-notice success-notice" role="status">{{ notice }}</div>{% endif %}
+        {% if error %}<div class="review-notice error-notice" role="alert">{{ error }}</div>{% endif %}
+
+        <div class="admin-management-grid">
+          <section class="detail-panel" aria-labelledby="create-admin-title">
+            <div class="detail-panel-heading"><p class="section-kicker">NEW ACCOUNT</p><h2 id="create-admin-title">Add an administrator</h2></div>
+            <p class="admin-help">The new administrator can sign in at the existing admin portal using this email and password.</p>
+            <form class="account-create-form" method="post" action="/admin/administrators" autocomplete="off">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <label for="full-name">Full name</label>
+              <input id="full-name" name="full_name" type="text" minlength="2" maxlength="120" required autocomplete="name">
+              <label for="admin-email">Email address</label>
+              <input id="admin-email" name="email" type="email" maxlength="254" required autocomplete="email">
+              <label for="admin-password">Temporary password</label>
+              <input id="admin-password" name="password" type="password" minlength="12" maxlength="1024" required autocomplete="new-password">
+              <p class="form-hint">Use at least 12 characters and share the password with the new administrator through a secure channel.</p>
+              <button class="decision-button approve-button" type="submit">Create administrator</button>
+            </form>
+          </section>
+
+          <section class="submissions-panel" aria-labelledby="admin-list-title">
+            <div class="panel-heading"><div><p class="section-kicker">PORTAL ACCESS</p><h2 id="admin-list-title">Administrator accounts</h2></div><span class="record-count">{{ administrators|length }} shown</span></div>
+            {% if administrators %}
+            <div class="table-region" role="region" aria-label="Administrator accounts" tabindex="0">
+              <table class="admin-table">
+                <thead><tr><th scope="col">Administrator</th><th scope="col">Email</th><th scope="col">Access</th><th scope="col">Action</th></tr></thead>
+                <tbody>
+                  {% for account in administrators %}
+                  <tr>
+                    <td data-label="Administrator">{{ account.full_name }}{% if account.user_id == admin.user_id %}<small class="detail-muted">You</small>{% endif %}</td>
+                    <td data-label="Email">{{ account.email or '—' }}</td>
+                    <td data-label="Access"><span class="review-badge {% if account.is_active %}badge-approved{% else %}badge-rejected{% endif %}">{{ 'Active' if account.is_active else 'Inactive' }}</span></td>
+                    <td data-label="Action">
+                      {% if account.is_active and account.user_id == admin.user_id %}<span class="detail-muted">Current account</span>
+                      {% elif account.is_active %}
+                      <form method="post" action="/admin/administrators/{{ account.user_id }}/deactivate" onsubmit="return window.confirm('Deactivate this administrator account? They will no longer be able to sign in.');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button class="decision-button reject-button" type="submit">Deactivate</button>
+                      </form>
+                      {% else %}
+                      <details class="admin-reactivation">
+                        <summary>Reactivate</summary>
+                        <form class="lifecycle-action-form" method="post" action="/admin/accounts/{{ account.user_id }}/reactivate">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                          <label for="admin-reactivation-reason-{{ account.user_id }}">Reason</label>
+                          <textarea id="admin-reactivation-reason-{{ account.user_id }}" name="reason" rows="2" maxlength="2000" required placeholder="Reason for restoring this administrator's access"></textarea>
+                          <button class="decision-button approve-button" type="submit">Reactivate account</button>
+                        </form>
+                      </details>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}<div class="empty-state"><h3>No administrator accounts found</h3></div>{% endif %}
+          </section>
+        </div>
+        <footer class="page-footer">Rental Verify <span aria-hidden="true">·</span> Administrator portal</footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

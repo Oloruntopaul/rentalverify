@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Property Listings | Rental Verify</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/properties.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/admin-features.css') }}">
+</head>
+<body>
+  <div class="dashboard-shell">
+    {% set active_page = 'properties' %}
+  {% include '_admin_sidebar.html' %}
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><a href="/admin">Overview</a><span class="crumb-divider" aria-hidden="true">/</span><strong>Property Listings</strong></div>
+        <div class="top-profile"><span class="avatar" aria-hidden="true">{{ admin.full_name[:1]|upper }}</span><span class="top-profile-copy"><strong>{{ admin.full_name }}</strong><span>Administrator</span></span></div>
+      </header>
+      <div class="page-content">
+        <section class="page-heading" aria-labelledby="page-title">
+          <p class="section-kicker">PROPERTY OPERATIONS</p>
+          <h1 id="page-title">Property Listings</h1>
+          <p class="page-intro">Search and review the property records received by Rental Verify.</p>
+        </section>
+
+        {% if notice %}<div class="review-notice success-notice" role="status">{{ notice }}</div>{% endif %}
+
+        <section class="filter-panel" aria-label="Search and filter properties">
+          <form method="get" action="/admin/properties" class="filters-form">
+            <div class="filter-field search-field">
+              <label for="property-search">Search properties</label>
+              <div class="search-input-wrap"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.7"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><input id="property-search" name="search" type="search" maxlength="100" value="{{ search }}" placeholder="Property code or location" autocomplete="off"></div>
+            </div>
+            <div class="filter-field"><label for="status-filter">Verification status</label><select id="status-filter" name="status"><option value="">All statuses</option>{% for item in property_statuses %}<option value="{{ item }}" {% if selected_status == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+            <div class="filter-field"><label for="availability-filter">Availability</label><select id="availability-filter" name="availability"><option value="">All availability</option>{% for item in availability_statuses %}<option value="{{ item }}" {% if selected_availability == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+            <div class="filter-actions"><button class="apply-filters" type="submit">Apply filters</button><a class="clear-filters" href="/admin/properties">Clear</a></div>
+          </form>
+        </section>
+
+        <section class="submissions-panel listings-panel" aria-labelledby="listings-title">
+          <div class="panel-heading"><div><p class="section-kicker">DATABASE RECORDS</p><h2 id="listings-title">All properties</h2></div><span class="record-count">{{ properties|length }} found</span></div>
+          {% if properties %}
+          <div class="table-region" role="region" aria-label="Property listings" tabindex="0">
+            <table>
+              <colgroup><col class="col-code"><col class="col-type"><col class="col-location"><col class="col-bedrooms"><col class="col-rent"><col class="col-status"><col class="col-availability"><col class="col-data-review"><col class="col-classification"><col class="col-visibility"><col class="col-date"><col class="col-details"></colgroup>
+              <thead><tr><th scope="col">Property Code</th><th scope="col">Property Type</th><th scope="col">Location</th><th scope="col">Bedrooms</th><th scope="col">Rent Amount</th><th scope="col">Verification</th><th scope="col">Availability</th><th scope="col">Data Review</th><th scope="col">Classification</th><th scope="col">Renter Visibility</th><th scope="col">Submission Date</th><th scope="col"><span class="visually-hidden">Details</span></th></tr></thead>
+              <tbody>
+                {% for property in properties %}
+                <tr>
+                  <td data-label="Property Code"><span class="property-code">{{ property.property_code }}</span></td>
+                  <td data-label="Property Type">{{ property.property_type }}</td>
+                  <td class="location-cell" data-label="Location">{{ property.location }}</td>
+                  <td data-label="Bedrooms">{{ property.bedrooms }}</td>
+                  <td class="rent-cell" data-label="Rent Amount"><span>₦{{ property.rent_amount|naira }}</span><small>{{ property.rent_period }}</small></td>
+                  <td data-label="Verification"><span class="review-badge badge-{{ property.status|lower|replace(' ', '-')|replace(',', '') }}">{{ property.status }}</span></td>
+                  <td data-label="Availability">
+                    <span class="availability {% if property.availability_status == 'Available' %}is-available{% else %}is-unavailable{% endif %}"><span aria-hidden="true"></span>{{ property.availability_status }}</span>
+                    <form class="availability-control" method="post" action="/admin/properties/{{ property.property_id }}/availability" onsubmit="return window.confirm('Save this availability change?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                      <select name="availability_status" aria-label="New availability for {{ property.property_code }}">
+                        {% for item in availability_statuses %}<option value="{{ item }}" {% if property.availability_status == item %}selected{% endif %}>{{ item }}</option>{% endfor %}
+                      </select>
+                      <button type="submit">Save</button>
+                    </form>
+                  </td>
+                  <td data-label="Data Review"><span class="review-badge {% if property.data_review_status == 'Ready for Listing' %}badge-approved{% else %}badge-more-information-required{% endif %}">{{ property.data_review_status }}</span></td>
+                  <td data-label="Classification"><span class="classification-chip classification-{{ property.record_classification|lower }}">{{ property.record_classification }}</span>{% if property.record_classification == 'Demonstration' %}<small class="demo-note">Demonstration record</small>{% endif %}</td>
+                  <td class="visibility-cell" data-label="Renter Visibility">
+                    {% set reasons = visibility_reasons.get(property.property_id, []) %}
+                    {% if not reasons %}<span class="visibility-label is-visible">Listed / Visible to Renters</span>
+                    {% else %}<span class="visibility-label is-hidden">Not Listed</span><ul class="visibility-reasons">{% for reason in reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}
+                  </td>
+                  <td class="date-cell" data-label="Submission Date">{{ property.created_at.strftime('%d %b %Y') if property.created_at else '—' }}</td>
+                  <td class="details-cell" data-label="Details"><a class="details-link" href="/admin/properties/{{ property.property_id }}">View Details<span aria-hidden="true">↗</span></a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state"><span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m3.5 10 8.5-6 8.5 6v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 20.5v-7h6v7" stroke="currentColor" stroke-width="1.7"/></svg></span><h3>No properties match these filters</h3><p>Clear the filters or try another property code or location.</p><a class="empty-clear" href="/admin/properties">Clear filters</a></div>
+          {% endif %}
+        </section>
+        <footer class="page-footer">Rental Verify <span aria-hidden="true">·</span> Administrator portal</footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Administrator access | Rental Verify</title></head>
+<body>
+  <main>
+    <h1>Administrator sign-in successful</h1>
+    <p>The dashboard will be added after login review.</p>
+    <form method="post" action="/admin/logout">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit">Sign out</button>
+    </form>
+  </main>
+</body>
+</html>

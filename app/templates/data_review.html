@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Data Review | Rental Verify</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/properties.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/admin-features.css') }}">
+</head>
+<body>
+  <div class="dashboard-shell">
+    {% include '_admin_sidebar.html' %}
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><a href="/admin">Overview</a><span class="crumb-divider" aria-hidden="true">/</span><strong>Data Review</strong></div>
+        <div class="top-profile"><span class="avatar" aria-hidden="true">{{ admin.full_name[:1]|upper }}</span><span class="top-profile-copy"><strong>{{ admin.full_name }}</strong><span>Administrator</span></span></div>
+      </header>
+      <div class="page-content">
+        <section class="page-heading" aria-labelledby="page-title">
+          <p class="section-kicker">PROPERTY OPERATIONS</p>
+          <h1 id="page-title">Data Review</h1>
+          <p class="page-intro">Confirm property details and listing materials before a genuine property is made visible to renters.</p>
+        </section>
+
+        {% if notice %}<div class="review-notice success-notice" role="status">{{ notice }}</div>{% endif %}
+        {% if error %}<div class="review-notice error-notice" role="alert">{{ error }}</div>{% endif %}
+
+        <section class="data-review-counts" aria-label="Data review status totals">
+          {% for value in data_review_statuses %}
+          <a href="/admin/data-review?review_status={{ value|urlencode }}"><span>{{ value }}</span><strong>{{ status_counts[value] }}</strong></a>
+          {% endfor %}
+        </section>
+
+        <section class="filter-panel" aria-label="Filter property data reviews">
+          <form method="get" action="/admin/data-review" class="data-review-filters">
+            <div class="filter-field"><label for="data-review-search">Search</label><input id="data-review-search" name="search" type="search" maxlength="100" value="{{ search }}" placeholder="Property code, address or location"></div>
+            <div class="filter-field"><label for="review-status-filter">Data-review status</label><select id="review-status-filter" name="review_status"><option value="">All data-review statuses</option>{% for item in data_review_statuses %}<option value="{{ item }}" {% if selected_review_status == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+            <div class="filter-field"><label for="classification-filter">Classification</label><select id="classification-filter" name="classification"><option value="">All classifications</option>{% for item in record_classifications %}<option value="{{ item }}" {% if selected_classification == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+            <div class="filter-field"><label for="verification-filter">Verification status</label><select id="verification-filter" name="verification"><option value="">All verification statuses</option>{% for item in property_statuses %}<option value="{{ item }}" {% if selected_verification == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+            <div class="filter-actions"><button class="apply-filters" type="submit">Apply Filters</button><a class="clear-filters" href="/admin/data-review">Clear Filters</a></div>
+          </form>
+        </section>
+
+        <section class="data-review-list" aria-label="Property records for data review">
+          <div class="panel-heading"><div><p class="section-kicker">PROPERTY RECORDS</p><h2>Review queue</h2></div><span class="record-count">{{ properties|length }} shown</span></div>
+          {% if properties %}
+          {% for property in properties %}
+          <article class="data-review-card">
+            <details class="review-record-details">
+              <summary class="review-record-summary">
+                <span class="record-identity"><strong>{{ property.property_code }}</strong><span>{{ property.property_type }} · {{ property.location }}</span></span>
+                <span class="record-quick-facts"><span>₦{{ property.rent_amount|naira }} / {{ property.rent_period }}</span><span>{{ property.bedrooms }} bedroom(s)</span></span>
+                <span class="data-review-badges">
+                  {% if property.record_classification == 'Demonstration' %}<span class="demo-warning">DEMONSTRATION — NOT A REAL PROPERTY</span>{% endif %}
+                  <span class="review-badge badge-{{ property.status|lower|replace(' ', '-')|replace(',', '') }}">{{ property.status }}</span>
+                  <span class="availability {% if property.availability_status == 'Available' %}is-available{% else %}is-unavailable{% endif %}"><span aria-hidden="true"></span>{{ property.availability_status }}</span>
+                  <span class="data-review-chip">{{ property.data_review_status }}</span>
+                  <span class="classification-chip classification-{{ property.record_classification|lower }}">{{ property.record_classification }}</span>
+                  {% set reasons = visibility_reasons.get(property.property_id, []) %}
+                  {% if reasons %}<span class="visibility-label is-hidden">Not Listed · {{ reasons|join(', ') }}</span>{% else %}<span class="visibility-label is-visible">Listed / Visible to Renters</span>{% endif %}
+                </span>
+                <span class="record-expand-label">Review details</span>
+              </summary>
+
+              <div class="review-record-content">
+                <section class="review-info-section" aria-label="Property details">
+                  <h3>Property details</h3>
+                  <dl class="data-review-facts">
+                    <div class="fact-wide"><dt>Address</dt><dd>{{ property.address }}</dd></div>
+                    <div><dt>Location</dt><dd>{{ property.location }}</dd></div>
+                    <div><dt>Rent</dt><dd>₦{{ property.rent_amount|naira }} / {{ property.rent_period }}</dd></div>
+                    <div><dt>Property type</dt><dd>{{ property.property_type }}</dd></div>
+                    <div><dt>Bedrooms</dt><dd>{{ property.bedrooms }}</dd></div>
+                    <div class="fact-wide"><dt>Facilities</dt><dd>{{ property.facilities or 'Not provided' }}</dd></div>
+                    <div class="fact-wide"><dt>Description</dt><dd>{{ property.description or 'Not provided' }}</dd></div>
+                    <div><dt>Last updated</dt><dd>{{ property.updated_at.strftime('%d %b %Y, %H:%M') if property.updated_at else '—' }}</dd></div>
+                  </dl>
+                </section>
+
+                <div class="data-review-assets">
+                  <section aria-label="Property images">
+                    <h3>Photographs <span>({{ property.images|length }} records)</span></h3>
+                    {% if property.images %}
+                    <div class="data-review-images">
+                      {% for image in property.images %}
+                        {% if image_file_status.get(image.image_id) %}
+                        <a href="/admin/property-images/{{ image.image_id }}" target="_blank" rel="noopener"><img src="/admin/property-images/{{ image.image_id }}" alt="Property image for {{ property.property_code }}"><span>View photograph</span></a>
+                        {% else %}<span class="asset-missing">Image file missing</span>{% endif %}
+                      {% endfor %}
+                    </div>
+                    {% else %}<p class="asset-empty">No image records.</p>{% endif %}
+                  </section>
+                  <section aria-label="Supporting documents">
+                    <h3>Supporting documents <span>({{ property.supporting_documents|length }} records)</span></h3>
+                    {% if property.supporting_documents %}
+                    <ul class="data-review-documents">
+                      {% for document in property.supporting_documents %}
+                      <li><span>{{ document.document_type }}</span>{% if document_file_status.get(document.document_id) %}<a href="/admin/supporting-documents/{{ document.document_id }}">Open document</a>{% else %}<strong class="asset-missing">File missing</strong>{% endif %}</li>
+                      {% endfor %}
+                    </ul>
+                    {% else %}<p class="asset-empty">No supporting-document records.</p>{% endif %}
+                  </section>
+                </div>
+
+                <details class="data-review-history">
+                  <summary>Data-review history ({{ property.data_review_history|length }})</summary>
+                  {% if property.data_review_history %}
+                  <ol>{% for event in property.data_review_history %}<li><strong>{{ event.previous_record_classification }} / {{ event.previous_data_review_status }}</strong> → <strong>{{ event.new_record_classification }} / {{ event.new_data_review_status }}</strong><span>{{ event.administrator.full_name if event.administrator else 'Administrator' }} · {{ event.changed_at.strftime('%d %b %Y, %H:%M') if event.changed_at else '—' }}</span><p>{{ event.reason }}</p></li>{% endfor %}</ol>
+                  {% else %}<p>No data-review changes have been recorded.</p>{% endif %}
+                </details>
+
+                <form class="data-review-action" method="post" action="/admin/properties/{{ property.property_id }}/data-review">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <div class="filter-field"><label for="review-{{ property.property_id }}">Data-review status</label><select id="review-{{ property.property_id }}" name="data_review_status" required>{% for item in data_review_statuses %}<option value="{{ item }}" {% if property.data_review_status == item %}selected{% endif %}>{{ item }}</option>{% endfor %}</select></div>
+                  <div class="filter-field"><label for="classification-{{ property.property_id }}">Record classification</label><select id="classification-{{ property.property_id }}" name="record_classification" {% if property.property_code in demonstration_property_codes %}disabled{% endif %} required>{% for item in record_classifications %}{% if property.property_code not in demonstration_property_codes or item == 'Demonstration' %}<option value="{{ item }}" {% if property.record_classification == item %}selected{% endif %}>{{ item }}</option>{% endif %}{% endfor %}</select>{% if property.property_code in demonstration_property_codes %}<input type="hidden" name="record_classification" value="Demonstration"><small>Demonstration classification is locked.</small>{% endif %}</div>
+                  <div class="filter-field reason-field"><label for="reason-{{ property.property_id }}">Review note <span>(required)</span></label><textarea id="reason-{{ property.property_id }}" name="reason" rows="2" maxlength="2000" required placeholder="Record what information was checked or remains unresolved"></textarea></div>
+                  <button class="decision-button approve-button" type="submit">Save Data Review</button>
+                </form>
+              </div>
+            </details>
+          </article>
+          {% endfor %}
+          {% else %}
+          <div class="empty-state"><h3>No properties match these filters</h3><p>Clear the filters to review other property records.</p></div>
+          {% endif %}
+        </section>
+        <footer class="page-footer">Rental Verify <span aria-hidden="true">·</span> Administrator portal</footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Overview | Rental Verify</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/admin-features.css') }}">
+</head>
+<body>
+  <div class="dashboard-shell">
+    {% set active_page = 'overview' %}
+  {% include '_admin_sidebar.html' %}
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Administrator</span><span class="crumb-divider" aria-hidden="true">/</span><strong>Overview</strong></div>
+        <div class="top-profile">
+          <span class="avatar" aria-hidden="true">{{ admin.full_name[:1]|upper }}</span>
+          <span class="top-profile-copy"><strong>{{ admin.full_name }}</strong><span>Administrator</span></span>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="page-heading" aria-labelledby="page-title">
+          <div>
+            <p class="section-kicker">Property operations</p>
+            <h1 id="page-title">Overview</h1>
+            <p class="page-intro">A considered view of incoming properties and their review progress.</p>
+          </div>
+        </section>
+
+        <section class="portfolio-summary" aria-label="Property portfolio summary">
+          <article class="total-panel">
+            <div class="total-panel-heading"><span class="total-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m3.5 10 8.5-6 8.5 6v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 20.5v-7h6v7" stroke="currentColor" stroke-width="1.7"/></svg></span><span>Portfolio</span></div>
+            <h2>Properties in system</h2>
+            <div class="total-figure"><strong>{{ counts.total }}</strong><span>properties</span></div>
+            <p>All submissions, across every review state.</p>
+          </article>
+
+          <article class="status-panel" aria-labelledby="status-heading">
+            <div class="status-panel-heading"><div><p class="section-kicker">Current breakdown</p><h2 id="status-heading">Review status</h2></div><span class="status-total">{{ counts.total }} total</span></div>
+            <ul class="status-list">
+              {% for item in status_breakdown %}
+              <li class="status-row status-{{ item.style }}" aria-label="{{ item.label }}: {{ item.count }} properties">
+                <span class="status-name"><span class="status-dot" aria-hidden="true"></span>{{ item.label }}</span>
+                <span class="status-track" aria-hidden="true"><span style="width: {{ item.width }}%"></span></span>
+                <strong class="status-count">{{ item.count }}</strong>
+              </li>
+              {% endfor %}
+            </ul>
+          </article>
+        </section>
+
+        <section class="admin-shortcuts" aria-label="Dashboard management links">
+          <a href="/admin/administrators"><span>Admin Management</span><strong>Add or deactivate administrators <span aria-hidden="true">↗</span></strong></a>
+          <a href="/admin/properties"><span>Property Availability</span><strong>Update listing availability <span aria-hidden="true">↗</span></strong></a>
+          <a href="/admin/data-review"><span>Data Review</span><strong>{{ counts.needs_data_review }} properties need review <span aria-hidden="true">↗</span></strong></a>
+          <a href="/admin/interests"><span>Renter Interests</span><strong>Review contact requests <span aria-hidden="true">↗</span></strong></a>
+        </section>
+
+        <section class="submissions-panel" aria-labelledby="submissions-title">
+          <div class="panel-heading">
+            <div><p class="section-kicker">Latest activity</p><h2 id="submissions-title">Recent Property Submissions</h2></div>
+            <span class="record-count">{{ recent_properties|length }} shown</span>
+          </div>
+          {% if recent_properties %}
+          <div class="table-region" role="region" aria-label="Recent property submissions" tabindex="0">
+            <table>
+              <colgroup><col class="col-code"><col class="col-type"><col class="col-location"><col class="col-rent"><col class="col-date"><col class="col-status"><col class="col-availability"><col><col></colgroup>
+              <thead><tr><th scope="col">Property</th><th scope="col">Type</th><th scope="col">Location</th><th scope="col">Rent</th><th scope="col">Submitted</th><th scope="col">Verification</th><th scope="col">Availability</th><th scope="col">Data review</th><th scope="col">Classification</th></tr></thead>
+              <tbody>
+                {% for property in recent_properties %}
+                <tr>
+                  <td data-label="Property"><span class="property-code">{{ property.property_code }}</span></td>
+                  <td data-label="Type">{{ property.property_type }}</td>
+                  <td class="location-cell" data-label="Location">{{ property.location }}</td>
+                  <td class="rent-cell" data-label="Rent"><span>₦{{ property.rent_amount|naira }}</span><small>{{ property.rent_period }}</small></td>
+                  <td class="date-cell" data-label="Submitted">{{ property.created_at.strftime('%d %b %Y') if property.created_at else '—' }}</td>
+                  <td data-label="Review status"><span class="review-badge badge-{{ property.status|lower|replace(' ', '-')|replace(',', '') }}">{{ property.status }}</span></td>
+                  <td data-label="Availability"><span class="availability {% if property.availability_status == 'Available' %}is-available{% else %}is-unavailable{% endif %}"><span aria-hidden="true"></span>{{ property.availability_status }}</span></td>
+                  <td data-label="Data review"><span class="data-review-chip">{{ property.data_review_status }}</span></td>
+                  <td data-label="Classification"><span class="classification-chip classification-{{ property.record_classification|lower }}">{{ property.record_classification }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state"><span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m3.5 10 8.5-6 8.5 6v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 20.5v-7h6v7" stroke="currentColor" stroke-width="1.7"/></svg></span><h3>No property submissions yet</h3><p>Submitted properties will appear here when they are received.</p></div>
+          {% endif %}
+        </section>
+        <footer class="page-footer">Rental Verify <span aria-hidden="true">·</span> Administrator portal</footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

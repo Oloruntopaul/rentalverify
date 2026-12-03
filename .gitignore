@@ -1,0 +1,72 @@
+
+# Environment variables and secrets
+.env
+# Academic project reports and documents
+Docs/.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db-wal
+*.db-shm
+
+# Local backups
+backups/
+
+# Uploaded files
+uploads/**
+!uploads/.gitkeep
+
+# Testing artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+test_results_backup.txt
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
+# Local academic report
+Docs/Chapter One,Two,Three (Paul Ayomide Olorunto) (1).pdf
+
+# Local OpenWA diagnostic scripts
+app/test_openwa.py
+app/test_openwa_lid.py
+app/test_openwa_send.py
+# Additional secrets and private credentials
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+.ssh/
+secrets/
+
+# Runtime and deployment data
+instance/
+data/
+*.bak
+*.backup
+*.backup-*
+.env.backup*
+
+# Additional Python and editor artifacts
+.mypy_cache/
+.ruff_cache/
+.idea/
+.vscode/

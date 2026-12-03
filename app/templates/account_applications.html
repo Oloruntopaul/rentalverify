@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Account Applications | Rental Verify</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', path='/css/dashboard.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', path='/css/properties.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', path='/css/admin-features.css') }}"
+    />
+    <style>
+      .application-panel {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 22px;
+        margin-bottom: 18px;
+      }
+      .application-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .application-header h2 {
+        margin: 0 0 6px;
+      }
+      .application-meta {
+        color: #64748b;
+        font-size: 14px;
+      }
+      .application-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 18px;
+      }
+      .application-actions button {
+        border: 0;
+        border-radius: 7px;
+        padding: 10px 16px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .approve-account {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .reject-account {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .application-comment {
+        display: block;
+        width: 100%;
+        max-width: 600px;
+        box-sizing: border-box;
+        padding: 10px;
+        margin-top: 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        font: inherit;
+      }
+      .account-notice {
+        padding: 12px 16px;
+        margin: 16px 0;
+        border-radius: 8px;
+        background: #eff6ff;
+        color: #1e40af;
+      }
+      .account-error {
+        padding: 12px 16px;
+        margin: 16px 0;
+        border-radius: 8px;
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .account-filters {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin: 20px 0;
+      }
+      .account-filters a {
+        padding: 9px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        text-decoration: none;
+        color: inherit;
+      }
+      .account-filters a.active {
+        background: #1e293b;
+        color: #fff;
+      }
+      .account-status {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 20px;
+        background: #f1f5f9;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .empty-applications {
+        padding: 30px;
+        text-align: center;
+        color: #64748b;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="dashboard-shell">
+      {% set active_page = 'accounts' %} {% include '_admin_sidebar.html' %}
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb">
+            <a href="/admin">Overview</a>
+            <span class="crumb-divider">/</span>
+            <strong>Account Applications</strong>
+          </div>
+          <div class="top-profile">
+            <span class="avatar">{{ admin.full_name[:1]|upper }}</span>
+            <span class="top-profile-copy">
+              <strong>{{ admin.full_name }}</strong>
+              <span>Administrator</span>
+            </span>
+          </div>
+        </header>
+
+        <div class="page-content">
+          <section>
+            <p class="section-kicker">ACCOUNT MANAGEMENT</p>
+            <h1>Account Applications</h1>
+            <p>Review and manage Landlord and Agent registrations.</p>
+          </section>
+
+          {% if notice %}
+          <div class="account-notice" role="status">{{ notice }}</div>
+          {% endif %} {% if error %}
+          <div class="account-error" role="alert">{{ error }}</div>
+          {% endif %}
+
+          <div class="account-filters">
+            {% for item in statuses %}
+            <a
+              href="/admin/accounts?account_status={{ item }}"
+              class="{% if selected_status == item %}active{% endif %}"
+              >{{ item }}</a
+            >
+            {% endfor %}
+          </div>
+
+          {% if selected_status == 'Pending' %}
+          <p>
+            <strong>{{ pending_count }}</strong> application(s) awaiting review.
+          </p>
+          {% endif %} {% for applicant in applications %}
+          <section class="application-panel">
+            <div class="application-header">
+              <div>
+                <h2>{{ applicant.full_name }}</h2>
+                <div class="application-meta">
+                  {{ applicant.user_role }} · {{
+                  applicant.created_at.strftime('%d %b %Y, %H:%M') if
+                  applicant.created_at else 'Date unavailable' }}
+                </div>
+              </div>
+              <span class="account-status">{{ applicant.account_status }}</span>
+              <span class="account-status {% if applicant.is_active %}account-active{% else %}account-inactive{% endif %}">{{ 'Account active' if applicant.is_active else 'Account inactive' }}</span>
+            </div>
+
+            <p><strong>Phone:</strong> {{ applicant.phone_number }}</p>
+            <p>
+              <strong>Email:</strong> {{ applicant.email or 'Not provided' }}
+            </p>
+
+            <div class="application-documents">
+              <h3>Submitted Documents</h3>
+
+              {% set documents = application_documents.get(applicant.user_id,
+              []) %} {% if documents %}
+              <ul>
+                {% for document in documents %}
+                <li>
+                  <strong>{{ document.document_type }}:</strong>
+
+                  <a
+                    href="/admin/account-documents/{{ document.document_id }}"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    View document
+                  </a>
+                  · <a href="/admin/account-documents/{{ document.document_id }}?download=1">Download</a>
+
+                  {% if document.original_filename %} ({{
+                  document.original_filename }}) {% endif %}
+                </li>
+                {% endfor %}
+              </ul>
+              {% else %}
+              <p>No documents submitted.</p>
+              {% endif %}
+            </div>
+
+            <details class="account-history">
+              <summary>Application and administrator history</summary>
+              <div class="account-history-groups">
+                <section aria-label="Application decisions">
+                  <h3>Application decisions</h3>
+                  {% if applicant.account_reviews_received %}
+                  <ol>
+                    {% for event in applicant.account_reviews_received|sort(attribute='created_at') %}
+                    <li><strong>{{ event.event_type }}</strong><span>{{ event.created_at.strftime('%d %b %Y, %H:%M') if event.created_at else 'Date unavailable' }}{% if event.administrator %} · {{ event.administrator.full_name }}{% endif %}</span><p>{{ event.comments or 'No note recorded.' }}</p></li>
+                    {% endfor %}
+                  </ol>
+                  {% else %}<p>No application history is recorded.</p>{% endif %}
+                </section>
+                <section aria-label="Administrator actions">
+                  <h3>Administrator actions</h3>
+                  {% if applicant.lifecycle_actions_received %}
+                  <ol>
+                    {% for action in applicant.lifecycle_actions_received|sort(attribute='created_at') %}
+                    <li><strong>{{ 'Reapplication permitted' if action.action_type == 'ReapplicationPermitted' else 'Account reactivated' }}</strong><span>{{ action.created_at.strftime('%d %b %Y, %H:%M') if action.created_at else 'Date unavailable' }} · {{ action.administrator.full_name if action.administrator else 'Administrator' }}</span><p>{{ action.reason }}</p></li>
+                    {% endfor %}
+                  </ol>
+                  {% else %}<p>No separate account actions are recorded.</p>{% endif %}
+                </section>
+              </div>
+            </details>
+
+            {% if selected_status == 'Pending' %}
+            <form
+              method="post"
+              action="/admin/accounts/{{ applicant.user_id }}/review"
+              onsubmit="
+                return window.confirm(
+                  'Are you sure you want to submit this account decision?',
+                );
+              "
+            >
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}" />
+
+              <label for="comments-{{ applicant.user_id }}">
+                Review comment
+              </label>
+              <textarea
+                class="application-comment"
+                id="comments-{{ applicant.user_id }}"
+                name="comments"
+                rows="3"
+                maxlength="2000"
+                placeholder="Optional approval note or rejection reason"
+              ></textarea>
+
+              <div class="application-actions">
+                <button
+                  class="approve-account"
+                  type="submit"
+                  name="decision"
+                  value="Approved"
+                >
+                  Approve account
+                </button>
+
+                <button
+                  class="reject-account"
+                  type="submit"
+                  name="decision"
+                  value="Rejected"
+                >
+                  Reject account
+                </button>
+              </div>
+            </form>
+            {% elif selected_status == 'Rejected' %}
+              {% if reapplication_permissions.get(applicant.user_id) %}
+              <p class="account-action-state" role="status">Reapplication is permitted. The account remains Rejected until a new application is submitted and reviewed.</p>
+              {% else %}
+              <form class="lifecycle-action-form" method="post" action="/admin/accounts/{{ applicant.user_id }}/permit-reapplication">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="permit-reason-{{ applicant.user_id }}">Reason for allowing a new application</label>
+                <textarea id="permit-reason-{{ applicant.user_id }}" name="reason" rows="2" maxlength="2000" required placeholder="Explain why the applicant may submit a new application"></textarea>
+                <button class="decision-button approve-button" type="submit">Permit Reapplication</button>
+              </form>
+              {% endif %}
+            {% elif selected_status == 'Approved' and not applicant.is_active %}
+              <form class="lifecycle-action-form" method="post" action="/admin/accounts/{{ applicant.user_id }}/reactivate">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="reactivation-reason-{{ applicant.user_id }}">Reason for reactivation</label>
+                <textarea id="reactivation-reason-{{ applicant.user_id }}" name="reason" rows="2" maxlength="2000" required placeholder="Record why the approved account is being restored"></textarea>
+                <button class="decision-button approve-button" type="submit">Reactivate Approved Account</button>
+              </form>
+            {% endif %}
+          </section>
+          {% else %}
+          <div class="application-panel empty-applications">
+            No {{ selected_status|lower }} account applications found.
+          </div>
+          {% endfor %}
+
+          <footer class="page-footer">
+            Rental Verify · Administrator portal
+          </footer>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

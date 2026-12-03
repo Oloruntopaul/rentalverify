@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light" />
+    <title>{{ property.property_code }} | Rental Verify</title>
+
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', path='/css/dashboard.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', path='/css/properties.css') }}"
+    />
+  </head>
+
+  <body>
+    <div class="dashboard-shell">
+      {% set active_page = 'properties' %} {% include '_admin_sidebar.html' %}
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb">
+            <a href="/admin">Overview</a>
+            <span class="crumb-divider" aria-hidden="true">/</span>
+            <a href="/admin/properties">Property Listings</a>
+            <span class="crumb-divider" aria-hidden="true">/</span>
+            <strong class="breadcrumb-property-code"
+              >{{ property.property_code }}</strong
+            >
+          </div>
+
+          <div class="top-profile">
+            <span class="avatar" aria-hidden="true"
+              >{{ admin.full_name[:1]|upper }}</span
+            >
+            <span class="top-profile-copy">
+              <strong>{{ admin.full_name }}</strong>
+              <span>Administrator</span>
+            </span>
+          </div>
+        </header>
+
+        <div class="page-content">
+          <a class="back-link" href="/admin/properties">
+            <span aria-hidden="true">←</span> Back to Property Listings
+          </a>
+
+          <section class="detail-heading" aria-labelledby="detail-title">
+            <div>
+              <p class="section-kicker">PROPERTY RECORD</p>
+              <h1 id="detail-title">{{ property.property_code }}</h1>
+              <p class="detail-subtitle">
+                {{ property.property_type }}
+                <span aria-hidden="true">·</span>
+                {{ property.location }}
+              </p>
+            </div>
+
+            <div class="detail-statuses">
+              <span
+                class="review-badge badge-{{ property.status|lower|replace(' ', '-')|replace(',', '') }}"
+              >
+                {{ property.status }}
+              </span>
+
+              <span
+                class="availability {% if property.availability_status == 'Available' %}is-available{% else %}is-unavailable{% endif %}"
+              >
+                <span aria-hidden="true"></span>
+                {{ property.availability_status }}
+              </span>
+              <span class="review-badge {% if property.data_review_status == 'Ready for Listing' %}badge-approved{% else %}badge-more-information-required{% endif %}">
+                Data review: {{ property.data_review_status }}
+              </span>
+              <span class="classification-chip classification-{{ property.record_classification|lower }}">
+                {{ property.record_classification }}
+              </span>
+              {% if not visibility_reasons %}
+              <span class="visibility-label is-visible">Listed / Visible to Renters</span>
+              {% else %}
+              <span class="visibility-label is-hidden">Not Listed</span>
+              {% endif %}
+            </div>
+          </section>
+
+          {% if review_success %}
+          <div class="review-notice success-notice" role="status">
+            {{ review_success }}
+          </div>
+          {% endif %} {% if review_error %}
+          <div class="review-notice error-notice" role="alert">
+            {{ review_error }}
+          </div>
+          {% endif %}
+
+          <div class="detail-grid">
+            <!-- PROPERTY INFORMATION -->
+            <section class="detail-panel" aria-labelledby="property-info-title">
+              <div class="detail-panel-heading">
+                <p class="section-kicker">LISTING INFORMATION</p>
+                <h2 id="property-info-title">Property details</h2>
+              </div>
+
+              <dl class="property-facts">
+                <div>
+                  <dt>Property type</dt>
+                  <dd>{{ property.property_type }}</dd>
+                </div>
+
+                <div>
+                  <dt>Bedrooms</dt>
+                  <dd>{{ property.bedrooms }}</dd>
+                </div>
+
+                <div>
+                  <dt>Rent amount</dt>
+                  <dd>
+                    ₦{{ property.rent_amount|naira }}
+                    <span class="detail-muted"
+                      >/ {{ property.rent_period }}</span
+                    >
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Location</dt>
+                  <dd>{{ property.location }}</dd>
+                </div>
+
+                <div class="fact-wide">
+                  <dt>Address</dt>
+                  <dd>{{ property.address }}</dd>
+                </div>
+
+                <div class="fact-wide">
+                  <dt>Facilities</dt>
+                  <dd>{{ property.facilities or 'Not provided' }}</dd>
+                </div>
+
+                <div class="fact-wide">
+                  <dt>Description</dt>
+                  <dd>{{ property.description or 'Not provided' }}</dd>
+                </div>
+
+                <div>
+                  <dt>Submitted</dt>
+                  <dd>
+                    {{ property.created_at.strftime('%d %b %Y, %H:%M') if
+                    property.created_at else '—' }}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt>Last updated</dt>
+                  <dd>
+                    {{ property.updated_at.strftime('%d %b %Y, %H:%M') if
+                    property.updated_at else '—' }}
+                  </dd>
+                </div>
+
+                <div class="fact-wide">
+                  <dt>Submitted by</dt>
+                  <dd>
+                    {% if property.submitter %} {{ property.submitter.full_name
+                    }}
+                    <span class="detail-muted"
+                      >({{ property.submitter.user_role }})</span
+                    >
+                    {% else %} — {% endif %}
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <div class="detail-side-stack">
+              <!-- ADMIN REVIEW -->
+              {% if property.status in ['Pending', 'Rejected', 'More Information Required'] %}
+              <section
+                class="detail-panel decision-panel"
+                aria-labelledby="decision-title"
+              >
+                <div class="detail-panel-heading">
+                  <p class="section-kicker">ADMINISTRATOR DECISION</p>
+                  <h2 id="decision-title">{% if property.status == 'Pending' %}Review this property{% else %}Review this property again{% endif %}</h2>
+                </div>
+
+                <p class="decision-help">
+                  Current verification status: <strong>{{ property.status }}</strong>.
+                  The new verification decision will not change availability, data-review status or classification.
+                  {% if property.status == 'Rejected' %}Approval requires a new explicit administrator decision.{% endif %}
+                </p>
+                <p class="decision-help">
+                  Choose the review outcome. A comment is required when
+                  requesting more information.
+                </p>
+
+                <form
+                  class="decision-form"
+                  method="post"
+                  action="/admin/properties/{{ property.property_id }}/review"
+                  onsubmit="
+                    return window.confirm(
+                      'Submit this property review decision?',
+                    );
+                  "
+                >
+                  <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token }}"
+                  />
+
+                  <label for="review-comment">
+                    Review comment
+                    <span>(optional unless requesting more information)</span>
+                  </label>
+
+                  <textarea
+                    id="review-comment"
+                    name="review_comment"
+                    rows="4"
+                    maxlength="2000"
+                    placeholder="Add context for the submitter or review record"
+                  ></textarea>
+
+                  <div class="decision-actions">
+                    <button
+                      class="decision-button approve-button"
+                      type="submit"
+                      name="decision"
+                      value="Approved"
+                    >
+                      Approve
+                    </button>
+
+                    <button
+                      class="decision-button reject-button"
+                      type="submit"
+                      name="decision"
+                      value="Rejected"
+                    >
+                      Reject
+                    </button>
+
+                    <button
+                      class="decision-button more-info-button"
+                      type="submit"
+                      name="decision"
+                      value="More Information Required"
+                    >
+                      Request More Information
+                    </button>
+                  </div>
+                </form>
+              </section>
+              {% endif %}
+
+              <!-- SYSTEM NOTES -->
+              <section
+                class="detail-panel"
+                aria-labelledby="system-notes-title"
+              >
+                <div class="detail-panel-heading">
+                  <p class="section-kicker">SUPPORTING INFORMATION</p>
+                  <h2 id="system-notes-title">System notes</h2>
+                </div>
+
+                {% if property.ai_verification_summary %}
+                <p class="summary-note">
+                  {{ property.ai_verification_summary }}
+                </p>
+                {% else %}
+                <p class="detail-empty">No system summary is recorded.</p>
+                {% endif %} {% if property.verification_checks %}
+                <ul class="detail-list">
+                  {% for check in property.verification_checks %}
+                  <li>
+                    <span>
+                      <strong>{{ check.check_type }}</strong>
+
+                      <small>
+                        {{ check.checked_at.strftime('%d %b %Y') if
+                        check.checked_at else '—' }}
+                      </small>
+
+                      {% if check.check_details %}
+                      <span class="check-details"
+                        >{{ check.check_details }}</span
+                      >
+                      {% endif %}
+                    </span>
+
+                    <span
+                      class="review-badge {% if check.check_result == 'Possible Duplicate' %}badge-rejected{% elif check.check_result in ['No Duplicate', 'Text Extracted'] %}badge-approved{% else %}badge-more-information-required{% endif %}"
+                    >
+                      {{ check.check_result }}
+                    </span>
+                  </li>
+                  {% endfor %}
+                </ul>
+                {% endif %}
+              </section>
+
+              <!-- SUBMISSION MATERIAL -->
+              <section
+                class="detail-panel"
+                aria-labelledby="related-records-title"
+              >
+                <div class="detail-panel-heading">
+                  <p class="section-kicker">RELATED RECORDS</p>
+                  <h2 id="related-records-title">Submission material</h2>
+                </div>
+
+                <!-- PROPERTY IMAGES -->
+                <div class="related-group">
+                  <h3>
+                    Property images
+                    <span>{{ property.images|length }}</span>
+                  </h3>
+
+                  {% if property.images %}
+
+                  <div
+                    style="
+                      display: grid;
+                      grid-template-columns: repeat(
+                        auto-fill,
+                        minmax(150px, 1fr)
+                      );
+                      gap: 16px;
+                      margin-top: 16px;
+                    "
+                  >
+                    {% for image in property.images %}
+
+                    <div style="min-width: 0">
+                      <a
+                        href="/admin/property-images/{{ image.image_id }}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style="display: block"
+                      >
+                        <img
+                          src="/admin/property-images/{{ image.image_id }}"
+                          alt="Property photo {{ loop.index }}"
+                          loading="lazy"
+                          style="
+                            display: block;
+                            width: 100%;
+                            height: 160px;
+                            object-fit: cover;
+                            border-radius: 10px;
+                            border: 1px solid #ddd;
+                            background: #f5f5f5;
+                          "
+                        />
+                      </a>
+
+                      <small style="display: block; margin-top: 8px">
+                        Photo {{ loop.index }} {% if image.created_at %} · {{
+                        image.created_at.strftime('%d %b %Y') }} {% endif %}
+                      </small>
+                    </div>
+
+                    {% endfor %}
+                  </div>
+
+                  {% else %}
+
+                  <p class="detail-empty">
+                    No images are linked to this property.
+                  </p>
+
+                  {% endif %}
+                </div>
+
+                <!-- SUPPORTING DOCUMENTS -->
+                <div class="related-group">
+                  <h3>
+                    Supporting documents
+                    <span>{{ property.supporting_documents|length }}</span>
+                  </h3>
+
+                  {% if property.supporting_documents %}
+
+                  <ul class="plain-list">
+                    {% for document in property.supporting_documents %}
+                    <li>
+                      <a href="/admin/supporting-documents/{{ document.document_id }}" target="_blank" rel="noopener">{{ document.document_type }} · View</a>
+                      <a href="/admin/supporting-documents/{{ document.document_id }}?download=1">Download</a>
+                    </li>
+                    {% endfor %}
+                  </ul>
+
+                  {% else %}
+
+                  <p class="detail-empty">
+                    No documents are linked to this property.
+                  </p>
+
+                  {% endif %}
+                </div>
+              </section>
+
+              <!-- REVIEW HISTORY -->
+              <section
+                class="detail-panel"
+                aria-labelledby="review-history-title"
+              >
+                <div class="detail-panel-heading">
+                  <p class="section-kicker">REVIEW HISTORY</p>
+                  <h2 id="review-history-title">Administrator reviews</h2>
+                </div>
+
+                {% if property.reviews %}
+
+                <ul class="detail-list">
+                  {% for review in property.reviews %}
+
+                  <li>
+                    <span>
+                      <strong>{{ review.decision }}</strong>
+
+                      <small>
+                        {{ review.administrator.full_name if
+                        review.administrator else 'Administrator' }} · {{
+                        review.reviewed_at.strftime('%d %b %Y, %H:%M') if
+                        review.reviewed_at else '—' }}
+                      </small>
+
+                      {% if review.review_comment %}
+                      <span class="check-details"
+                        >{{ review.review_comment }}</span
+                      >
+                      {% endif %}
+                    </span>
+                  </li>
+
+                  {% endfor %}
+                </ul>
+
+                {% else %}
+
+                <p class="detail-empty">
+                  No review records are linked to this property.
+                </p>
+
+                {% endif %}
+              </section>
+            </div>
+          </div>
+
+          <footer class="page-footer">
+            Rental Verify <span aria-hidden="true">·</span> Administrator portal
+          </footer>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

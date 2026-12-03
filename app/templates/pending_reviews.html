@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <title>Pending Reviews | Rental Verify</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/dashboard.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/pending-reviews.css') }}">
+</head>
+<body>
+  <div class="dashboard-shell">
+    {% set active_page = 'reviews' %}
+    {% include '_admin_sidebar.html' %}
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumb"><a href="/admin">Overview</a><span class="crumb-divider" aria-hidden="true">/</span><strong>Pending Reviews</strong></div>
+        <div class="top-profile"><span class="avatar" aria-hidden="true">{{ admin.full_name[:1]|upper }}</span><span class="top-profile-copy"><strong>{{ admin.full_name }}</strong><span>Administrator</span></span></div>
+      </header>
+      <div class="page-content">
+        <section class="page-heading" aria-labelledby="page-title">
+          <p class="section-kicker">PROPERTY OPERATIONS</p>
+          <h1 id="page-title">Pending Reviews</h1>
+          <p class="page-intro">Submissions waiting for an administrator decision.</p>
+        </section>
+        <section class="submissions-panel pending-panel" aria-labelledby="queue-heading">
+          <div class="panel-heading"><div><p class="section-kicker">REVIEW QUEUE</p><h2 id="queue-heading">Properties awaiting review</h2></div><span class="record-count">{{ properties|length }} pending</span></div>
+          {% if properties %}
+          <div class="table-region" role="region" aria-label="Pending property reviews" tabindex="0">
+            <table class="review-queue">
+              <colgroup><col class="col-code"><col class="col-type"><col class="col-location"><col class="col-rent"><col class="col-date"><col class="col-submitter"><col class="col-details"></colgroup>
+              <thead><tr><th scope="col">Property Code</th><th scope="col">Property Type</th><th scope="col">Location</th><th scope="col">Rent Amount</th><th scope="col">Submitted</th><th scope="col">Submitter</th><th scope="col"><span class="visually-hidden">Details</span></th></tr></thead>
+              <tbody>
+                {% for property in properties %}
+                <tr>
+                  <td data-label="Property Code"><span class="property-code">{{ property.property_code }}</span></td>
+                  <td data-label="Property Type">{{ property.property_type }}</td>
+                  <td class="location-cell" data-label="Location">{{ property.location }}</td>
+                  <td class="rent-cell" data-label="Rent Amount"><span>₦{{ property.rent_amount|naira }}</span><small>{{ property.rent_period }}</small></td>
+                  <td class="date-cell" data-label="Submitted">{{ property.created_at.strftime('%d %b %Y') if property.created_at else '—' }}</td>
+                  <td data-label="Submitter">{{ property.submitter.full_name if property.submitter else '—' }}</td>
+                  <td class="queue-action" data-label="Details"><a class="view-detail-link" href="/admin/properties/{{ property.property_id }}">Review property<span aria-hidden="true">↗</span></a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state"><span class="empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m3.5 10 8.5-6 8.5 6v9.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V10Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 20.5v-7h6v7" stroke="currentColor" stroke-width="1.7"/></svg></span><h3>Nothing is waiting for review</h3><p>New property submissions with Pending status will appear here.</p></div>
+          {% endif %}
+        </section>
+        <footer class="page-footer">Rental Verify <span aria-hidden="true">·</span> Administrator portal</footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
